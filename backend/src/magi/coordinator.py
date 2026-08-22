@@ -63,13 +63,9 @@ class ReactiveCoordinator:
 
         try:
             self.session.begin_opening()
-            yield PhaseEvent(phase="OPENING", active_cores=list(CORE_ORDER))
+            yield PhaseEvent(phase="OPENING")
             for core in CORE_ORDER:
-                yield CoreStatusEvent(
-                    core=core,
-                    status="THINKING",
-                    reviewed_through_event_id=0,
-                )
+                yield CoreStatusEvent(core=core, status="THINKING")
             openings = await self._openings(motion)
 
             # get all three openings first so nobody gets to react early
@@ -89,15 +85,11 @@ class ReactiveCoordinator:
                 raise RuntimeError from None
             self.transcript = staged_transcript
             for event in opening_events:
-                yield CoreStatusEvent(
-                    core=event.act.core,
-                    status="LISTENING",
-                    reviewed_through_event_id=0,
-                )
+                yield CoreStatusEvent(core=event.act.core, status="LISTENING")
                 yield event
 
             self.session.begin_discussion()
-            yield PhaseEvent(phase="DISCUSSION", active_cores=list(CORE_ORDER))
+            yield PhaseEvent(phase="DISCUSSION")
             self._deadline_task = asyncio.create_task(self._discussion_deadline())
 
             if not self.budgets.discussion_expired():
@@ -108,16 +100,14 @@ class ReactiveCoordinator:
                 for core in CORE_ORDER:
                     self._notify(core, self.transcript.version)
 
-            reason = None
-            while reason is None:
+            while True:
                 while not self._output.empty():
                     event = self._output.get_nowait()
                     yield event
-                reason = self._closure_reason()
-                if reason is not None:
+                if self._discussion_complete():
                     break
                 self._changed.clear()
-                if not self._output.empty() or self._closure_reason() is not None:
+                if not self._output.empty() or self._discussion_complete():
                     continue
                 await self._changed.wait()
 
@@ -128,8 +118,6 @@ class ReactiveCoordinator:
                 event = self._output.get_nowait()
                 yield event
 
-            if any(not self.session.core(core).ballot_eligible for core in CORE_ORDER):
-                reason = "failure"
             self.session.close_discussion()
 
             if not self.session.can_start_ballots():
@@ -138,7 +126,7 @@ class ReactiveCoordinator:
                 return
 
             self.session.begin_balloting()
-            yield PhaseEvent(phase="BALLOTING", active_cores=list(CORE_ORDER))
+            yield PhaseEvent(phase="BALLOTING")
             frozen = self.transcript.freeze()
             ballots_by_core: dict[CoreId, Generation[Ballot]] = {}
             pending_cores = list(CORE_ORDER)
@@ -238,25 +226,20 @@ class ReactiveCoordinator:
         self._timed_out = True
         self._changed.set()
 
-    def _closure_reason(
-        self,
-    ) -> Literal["natural", "budget", "timeout", "failure"] | None:
+    def _discussion_complete(self) -> bool:
         assert self.budgets is not None
-        if any(not self.session.core(core).ballot_eligible for core in CORE_ORDER):
-            return "failure"
-        if self.session.can_close_naturally(latest_event_id=self.transcript.version):
-            return "natural"
-        if self._timed_out:
-            return "timeout"
-        if self.budgets.total_tokens >= self.limits.max_total_tokens:
-            return "budget"
-        settled = all(
-            state.status in {"READY", "BUDGET_EXHAUSTED"}
-            and not state.in_flight
-            and state.inbox_depth == 0
-            for state in (self.session.core(core) for core in CORE_ORDER)
+        return (
+            any(not self.session.core(core).ballot_eligible for core in CORE_ORDER)
+            or self.session.can_close_naturally(latest_event_id=self.transcript.version)
+            or self._timed_out
+            or self.budgets.total_tokens >= self.limits.max_total_tokens
+            or all(
+                state.status in {"READY", "BUDGET_EXHAUSTED"}
+                and not state.in_flight
+                and state.inbox_depth == 0
+                for state in (self.session.core(core) for core in CORE_ORDER)
+            )
         )
-        return "budget" if settled else None
 
     async def _worker(self, core: CoreId) -> None:
         retry_current = False
@@ -450,9 +433,6 @@ class ReactiveCoordinator:
             CoreStatusEvent(
                 core=core,
                 status=status,
-                reviewed_through_event_id=self.session.core(
-                    core
-                ).reviewed_through_event_id,
             )
         )
 

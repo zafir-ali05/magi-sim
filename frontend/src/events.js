@@ -90,12 +90,9 @@ function coreId(value, field = "core") {
 
 function parsePhase(value) {
   if (!isRecord(value)) fail("phase event must be an object.");
-  exactKeys(value, ["type", "phase", "active_cores"], "phase event");
+  exactKeys(value, ["type", "phase"], "phase event");
   const phase = oneOf(value.phase, PHASES, "phase");
-  const activeCores = requiredArray(value, "active_cores").map((core, index) =>
-    coreId(core, `active_cores[${index}]`),
-  );
-  return { type: "phase", phase, active_cores: activeCores };
+  return { type: "phase", phase };
 }
 
 function parseAct(value) {
@@ -139,22 +136,11 @@ function parseAct(value) {
 
 function parseCoreStatus(value) {
   if (!isRecord(value)) fail("core_status event must be an object.");
-  exactKeys(
-    value,
-    ["type", "core", "status", "reviewed_through_event_id"],
-    "core_status event",
-  );
-  if (
-    !Number.isInteger(value.reviewed_through_event_id) ||
-    value.reviewed_through_event_id < 0
-  ) {
-    fail("reviewed_through_event_id must be a non-negative integer.");
-  }
+  exactKeys(value, ["type", "core", "status"], "core_status event");
   return {
     type: "core_status",
     core: coreId(value.core),
     status: oneOf(value.status, CORE_STATUSES, "status"),
-    reviewed_through_event_id: value.reviewed_through_event_id,
   };
 }
 

@@ -118,7 +118,6 @@ class Ballot(_PublicModel):
 class PhaseEvent(_PublicModel):
     type: Literal["phase"] = "phase"
     phase: Literal["OPENING", "DISCUSSION", "BALLOTING"]
-    active_cores: list[CoreId]
 
 
 class ActEvent(_PublicModel):
@@ -132,7 +131,6 @@ class CoreStatusEvent(_PublicModel):
     type: Literal["core_status"] = "core_status"
     core: CoreId
     status: CoreStatus
-    reviewed_through_event_id: int = Field(ge=0)
 
 
 class ResultEvent(_PublicModel):

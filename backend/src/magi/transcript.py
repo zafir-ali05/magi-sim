@@ -5,10 +5,6 @@ from dataclasses import dataclass
 from .models import Act, ActEvent
 
 
-class TranscriptFrozenError(RuntimeError):
-    """Raised when an act is appended after the transcript is frozen."""
-
-
 @dataclass(frozen=True)
 class FrozenTranscript:
     version: int
@@ -26,7 +22,7 @@ class Transcript:
 
     def append(self, act: Act, *, seen_through_event_id: int) -> ActEvent:
         if self._frozen:
-            raise TranscriptFrozenError("Transcript is frozen")
+            raise RuntimeError("Transcript is frozen")
         if seen_through_event_id < 0 or seen_through_event_id > self.version:
             raise ValueError(
                 "seen_through_event_id must reference an existing transcript version"

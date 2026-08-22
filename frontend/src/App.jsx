@@ -159,10 +159,13 @@ export default function App() {
   };
 
   const latestEventId = session.acts.at(-1)?.id ?? 0;
+  const activeCores = ["OPENING", "DISCUSSION", "BALLOTING"].includes(session.phase)
+    ? CORE_IDS
+    : [];
 
   const selectedBallot =
     selectedCore && session.result
-      ? session.ballots?.find((ballot) => ballot.core === selectedCore) ?? null
+      ? session.result.ballots.find((ballot) => ballot.core === selectedCore) ?? null
       : null;
   const dialogModel = selectedCore
     ? buildCoreDialogModel({
@@ -235,8 +238,8 @@ export default function App() {
             </div>
             <div>
               <dt>ACTIVE CORES</dt>
-              <dd title={session.activeCores.join(" / ") || "None"}>
-                {session.activeCores.length ? session.activeCores.join(" / ") : "—"}
+              <dd title={activeCores.join(" / ") || "None"}>
+                {activeCores.length ? activeCores.join(" / ") : "—"}
               </dd>
             </div>
             <div>
@@ -275,7 +278,6 @@ export default function App() {
             sessionStatus={session.status}
             coreStatuses={session.coreStatuses}
             speakingCore={session.speakingCore}
-            ballots={session.result ? session.ballots : null}
             result={session.result}
             elapsedMs={session.elapsedMs}
             latestEventId={latestEventId}
@@ -284,7 +286,6 @@ export default function App() {
         </section>
 
         <CoreResponseDialog
-          open={Boolean(selectedCore)}
           model={dialogModel}
           onClose={() => setSelectedCore(null)}
         />

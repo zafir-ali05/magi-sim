@@ -2,10 +2,7 @@ import { CORE_IDS } from "./events.js";
 
 function initialCoreStatuses() {
   return Object.fromEntries(
-    CORE_IDS.map((core) => [
-      core,
-      { status: "LISTENING", reviewedThroughEventId: 0 },
-    ]),
+    CORE_IDS.map((core) => [core, "LISTENING"]),
   );
 }
 
@@ -14,12 +11,10 @@ export function createSession(startedAt = null) {
   return {
     status: active ? "running" : "idle",
     phase: active ? "CONNECTING" : "STANDBY",
-    activeCores: [],
     coreStatuses: initialCoreStatuses(),
     acts: [],
     speakingCore: null,
     pendingSpeakers: [],
-    ballots: null,
     result: null,
     error: "",
     startedAt,
@@ -34,17 +29,13 @@ export function applyStreamEvent(session, event) {
         ...session,
         status: "running",
         phase: event.phase,
-        activeCores: event.active_cores,
       };
     case "core_status":
       return {
         ...session,
         coreStatuses: {
           ...session.coreStatuses,
-          [event.core]: {
-            status: event.status,
-            reviewedThroughEventId: event.reviewed_through_event_id,
-          },
+          [event.core]: event.status,
         },
       };
     case "act": {
@@ -65,10 +56,8 @@ export function applyStreamEvent(session, event) {
         ...session,
         status: "complete",
         phase: "COMPLETE",
-        activeCores: [],
         speakingCore: null,
         pendingSpeakers: [],
-        ballots: event.ballots,
         result: event,
         error: "",
       };
@@ -77,7 +66,6 @@ export function applyStreamEvent(session, event) {
         ...session,
         status: "error",
         phase: "FAILED",
-        activeCores: [],
         speakingCore: null,
         pendingSpeakers: [],
         error: event.message,

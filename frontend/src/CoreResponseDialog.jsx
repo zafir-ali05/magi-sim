@@ -1,10 +1,10 @@
 import React, { useEffect, useId } from "react";
 
-export function CoreResponseDialog({ open = false, model = null, onClose = () => {} }) {
+export function CoreResponseDialog({ model, onClose }) {
   const titleId = useId();
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!model) return undefined;
 
     const handleKeyDown = (event) => {
       if (event.key !== "Escape") return;
@@ -14,7 +14,7 @@ export function CoreResponseDialog({ open = false, model = null, onClose = () =>
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+  }, [model, onClose]);
 
   if (!model) return null;
 
@@ -28,7 +28,7 @@ export function CoreResponseDialog({ open = false, model = null, onClose = () =>
 
   return (
     <dialog
-      open={open}
+      open
       className="core-response-dialog"
       aria-labelledby={titleId}
     >

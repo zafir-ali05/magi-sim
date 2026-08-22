@@ -68,17 +68,16 @@ function CoreButton({ core, state, speaking, onSelectCore }) {
 }
 
 export function MagiCoreArray({
-  phase = "STANDBY",
-  sessionStatus = "idle",
-  coreStatuses = {},
-  speakingCore = null,
-  ballots = null,
-  result = null,
-  elapsedMs = 0,
-  latestEventId = 0,
-  onSelectCore = () => {},
+  phase,
+  sessionStatus,
+  coreStatuses,
+  speakingCore,
+  result,
+  elapsedMs,
+  latestEventId,
+  onSelectCore,
 }) {
-  const publicBallots = result ? ballots ?? [] : [];
+  const publicBallots = result?.ballots ?? [];
   const systemState = getSystemVisualState({ phase, sessionStatus, result });
 
   return (

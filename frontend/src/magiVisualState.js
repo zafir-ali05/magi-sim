@@ -80,14 +80,7 @@ const OUTCOME_STATES = {
   INCOMPLETE: "error",
 };
 
-export function getCoreVisualState({
-  core,
-  phase = "STANDBY",
-  sessionStatus = "idle",
-  speakingCore = null,
-  coreStatus = null,
-  ballot = null,
-} = {}) {
+export function getCoreVisualState({ core, phase, sessionStatus, speakingCore, coreStatus, ballot }) {
   if (sessionStatus === "error" || phase === "FAILED") return CORE_STATES.error;
 
   const revealedState = VOTE_STATES[ballot?.vote];
@@ -108,18 +101,14 @@ export function getCoreVisualState({
       READY: CORE_STATES.ready,
       BUDGET_EXHAUSTED: CORE_STATES.bounded,
       FAILED: CORE_STATES.error,
-    }[coreStatus?.status];
+    }[coreStatus];
     return statusState ?? CORE_STATES.listening;
   }
 
   return CORE_STATES.information;
 }
 
-export function getSystemVisualState({
-  phase = "STANDBY",
-  sessionStatus = "idle",
-  result = null,
-} = {}) {
+export function getSystemVisualState({ phase, sessionStatus, result }) {
   if (sessionStatus === "error" || phase === "FAILED") return SYSTEM_STATES.error;
 
   const resultState = OUTCOME_STATES[result?.outcome];
@@ -152,15 +141,15 @@ function publicActLines(acts, core) {
 
 export function buildCoreDialogModel({
   core,
-  question = "",
-  phase = "STANDBY",
-  sessionStatus = "idle",
-  speakingCore = null,
-  coreStatus = null,
-  acts = [],
-  ballot = null,
-  error = "",
-} = {}) {
+  question,
+  phase,
+  sessionStatus,
+  speakingCore,
+  coreStatus,
+  acts,
+  ballot,
+  error,
+}) {
   const state = getCoreVisualState({
     core,
     phase,
